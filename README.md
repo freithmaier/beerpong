@@ -22,7 +22,7 @@ In der `.env` (wird nicht committet) müssen stehen:
 | Variable | Bedeutung |
 | --- | --- |
 | `MONGODB_URI` | Verbindungs-URL zum MongoDB-Cluster |
-| `MONGODB_DB` | Name der Datenbank, z. B. `kuehbach` (Standard, wenn leer) |
+| `MONGODB_DB` | Name der Datenbank, z. B. `beerpong` (Standard, wenn leer) |
 | `ADMIN_PIN` | gemeinsame PIN für den Admin-Bereich |
 | `ADMIN_SESSION_SECRET` | langer Zufallswert (mindestens 16 Zeichen) zum Signieren des Admin-Cookies |
 
@@ -73,12 +73,12 @@ Jeder Push auf `main` startet in GitHub Actions (`.github/workflows/deploy.yml`)
 
 ```
 MONGODB_URI=…
-MONGODB_DB=kuehbach
+MONGODB_DB=beerpong
 ADMIN_PIN=…
 ADMIN_SESSION_SECRET=…   # lange Zufallszeichenfolge, z. B. openssl rand -hex 32
 ```
 
-Die Datenbank ist MongoDB Atlas, dort muss die IP des Webhostings freigegeben sein (Network Access). In Plesk braucht die (Sub-)Domain den Dokumentenstamm `apps/beerpong/public` und eine aktive Node.js-App mit Anwendungsstamm `apps/beerpong`, Startdatei `server.js` und derselben Node-Version wie im Workflow. Die Einrichtung des Servers steht im Repo `plesk` (`docs/github-deploy.md`).
+Die Datenbank ist MongoDB Atlas, dort muss die IP des Webhostings freigegeben sein (Network Access). Die Seite läuft unter `beerpong.kek0.de` (DNS bei Cloudflare, A-Eintrag auf die IP des Webhostings). In Plesk braucht die Subdomain den Dokumentenstamm `apps/beerpong/public` und eine aktive Node.js-App mit Anwendungsstamm `apps/beerpong`, Startdatei `server.js` und derselben Node-Version wie im Workflow. Die Einrichtung des Servers steht im Repo `plesk` (`docs/github-deploy.md`).
 
 ## Design
 

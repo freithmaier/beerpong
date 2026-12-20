@@ -19,7 +19,7 @@ function client(): Promise<MongoClient> {
 }
 
 export async function getDb(): Promise<Db> {
-  const db = (await client()).db(process.env.MONGODB_DB || "kuehbach");
+  const db = (await client()).db(process.env.MONGODB_DB || "beerpong");
   globalThis.__mongoIndexes ??= ensureIndexes(db).catch((error) => {
     globalThis.__mongoIndexes = undefined;
     throw error;
