@@ -1,26 +1,132 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+
+  --color-bg: #e9ebf4;
+  --color-paper: #ffffff;
+  --color-ink: #14142b;
+  --color-muted: #4a4d6a;
+  --color-line: #d9dcec;
+  --color-hair: #eceef7;
+  --color-wash: #f3f4fb;
+  --color-nav: #c9cbe6;
+  --color-violet: #6d28d9;
+  --color-lilac: #f1eaff;
+  --color-pink: #db2777;
+  --color-sun: #ffe45c;
+  --color-danger: #b42318;
+  /* Tisch 1 ist rot, Tisch 2 ist blau, wie die Becher */
+  --color-t1: #d4145a;
+  --color-t2: #4f5bff;
+  --color-t1-tint: #ffeaf1;
+  --color-t2-tint: #eceeff;
+
+  --shadow-tile: 0 1px 2px rgb(20 20 43 / 0.05), 0 10px 28px rgb(79 70 229 / 0.09);
+  --shadow-pop: 0 18px 40px rgb(20 20 43 / 0.28);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
+  --grad-hero: linear-gradient(135deg, #6d28d9 0%, #db2777 100%);
+  --grad-t1: linear-gradient(160deg, #ff6b6b 0%, #f0457a 100%);
+  --grad-t2: linear-gradient(160deg, #7fb0ff 0%, #8d6bff 100%);
+  --grad-teal: linear-gradient(135deg, #0ea5a4 0%, #2563eb 100%);
+  --grad-gold: linear-gradient(135deg, #ffe45c 0%, #ffb020 100%);
+}
+
+@utility bg-hero {
+  background-image: var(--grad-hero);
+}
+@utility bg-t1-grad {
+  background-image: var(--grad-t1);
+}
+@utility bg-t2-grad {
+  background-image: var(--grad-t2);
+}
+@utility bg-teal-grad {
+  background-image: var(--grad-teal);
+}
+@utility bg-gold-grad {
+  background-image: var(--grad-gold);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  background:
+    radial-gradient(520px 320px at 100% -40px, rgb(219 39 119 / 0.13), transparent 70%),
+    radial-gradient(520px 360px at -10% 22%, rgb(109 40 217 / 0.11), transparent 70%),
+    var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-violet);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Zahlen in Tabellen sollen gleich breit sein */
+/* Admin-Seiten: einfarbiger Grund ohne Farbverläufe */
+body:has(.admin-root) {
+  background: #f1f2f6;
+}
+/* Im Admin-Bereich soll nichts ablenken: der Hintergrund mit Bechern und Bällen entfällt */
+body:has(.admin-root) [data-backdrop] {
+  display: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dialoge poppen auf, der Hintergrund blendet ein */
+dialog[open] {
+  animation: dialog-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+dialog::backdrop {
+  background: rgb(20 20 43 / 0.55);
+  backdrop-filter: blur(3px);
+}
+dialog[open]::backdrop {
+  animation: fade-in 0.22s ease both;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.93);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(100deg, rgb(255 255 255 / 0.5) 30%, rgb(255 255 255 / 0.95) 50%, rgb(255 255 255 / 0.5) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog[open]::backdrop,
+  .skeleton {
+    animation: none;
+  }
 }

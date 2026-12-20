@@ -1,0 +1,57 @@
+# Next.js (output: "standalone") → netcup Webhosting (Plesk, Phusion Passenger)
+# Im WCP für die (Sub-)Domain:
+#   Dokumentenstamm      = apps/beerpong/public
+#   Node.js aktivieren:  Anwendungsstamm = apps/beerpong, Startdatei = server.js,
+#                        Node-Version = dieselbe Hauptversion wie unten
+# Die Zugangsdaten (MONGODB_URI, ADMIN_PIN ...) liegen nur auf dem Server in apps/beerpong/.env
+# und bleiben bei jedem Deploy erhalten (KEEP).
+name: Deploy to netcup
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: netcup-deploy
+  cancel-in-progress: false
+
+env:
+  APP_DIR: apps/beerpong
+  KEEP: ".env .well-known"
+
+jobs:
+  deploy:
+    # 22.04 = ältere glibc als der Server (Debian 12) → sharp läuft dort
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Paket bauen
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          tar -C .next/standalone -czf /tmp/release.tar.gz .
+
+      - name: SSH vorbereiten
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.NETCUP_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.NETCUP_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Hochladen, umschalten, neu starten
+        run: |
+          R="${{ secrets.NETCUP_SSH_USER }}@${{ secrets.NETCUP_SSH_HOST }}"
+          A=".deploy/${GITHUB_REPOSITORY//\//_}-${GITHUB_RUN_ID}.tar.gz"
+          ssh "$R" "mkdir -p .deploy && cat > '$A'" < /tmp/release.tar.gz
+          ssh "$R" "bash -s -- '$APP_DIR' '$A' '$KEEP' restart" < .github/netcup-deploy.sh
