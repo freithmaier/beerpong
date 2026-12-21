@@ -1,9 +1,8 @@
 "use client";
 
-import { Crown, Trophy } from "lucide-react";
+import { Crown } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import {
-  isKnockout,
   placeholderFor,
   type FinalRank,
   type Game,
@@ -14,7 +13,7 @@ import { Ball, Cup } from "./beer-art";
 import { Coaster } from "./coaster";
 import { CountUp } from "./motion";
 import { TeamName } from "./team-name";
-import { asTable, tableStyle, tile } from "./ui";
+import { asTable, tile } from "./ui";
 
 const heading = "flex items-center justify-between px-2 pb-2 pt-1";
 
@@ -126,41 +125,6 @@ export function Side({
     return <TeamName id={id} className={`${className} ${loser ? "font-medium text-muted" : "font-bold"}`} />;
   }
   return <span className={`${className} font-medium text-muted`}>{placeholderFor(game, slot, all)}</span>;
-}
-
-export function KnockoutCard({ games }: { games: readonly Game[] }) {
-  const ko = games.filter(isKnockout);
-  return (
-    <section className={`${tile} p-3`} aria-label="Finalrunde">
-      <div className={heading}>
-        <h2 className="text-[19px] font-extrabold tracking-[-0.01em]">Finalrunde</h2>
-        <Trophy size={18} className="text-violet" aria-hidden="true" />
-      </div>
-      <ul>
-        {ko.map((g) => {
-          const table = asTable(g.table);
-          return (
-            <motion.li
-              key={g.id}
-              layout="position"
-              className={`grid grid-cols-[minmax(0,1fr)_64px] items-center gap-2 rounded-xl px-2 py-2 ${
-                g.status === "live" && table ? tableStyle[table].tint : ""
-              }`}
-            >
-              <div className="text-[17px] leading-[22px]">
-                <div className="text-[13px] font-bold leading-5 text-muted">
-                  {g.title}
-                </div>
-                <div><Side game={g} slot={1} all={games} className="block" /></div>
-                <div><Side game={g} slot={2} all={games} className="block" /></div>
-              </div>
-              <ScoreCell game={g} />
-            </motion.li>
-          );
-        })}
-      </ul>
-    </section>
-  );
 }
 
 /** Einmaliger Regen aus Bällen und Bechern über dem Endstand. */

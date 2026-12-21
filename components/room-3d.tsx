@@ -39,7 +39,7 @@ export function Room3D({ tables }: { tables: TableInfo[] }) {
         {tables.map((t) => (
           <li key={t.n}>
             Tisch {t.n}:{" "}
-            {t.playing ? `${t.title}, ${t.seats[0]?.name ?? "offen"} gegen ${t.seats[1]?.name ?? "offen"}` : "frei"}
+            {t.playing ? `${t.title}, ${t.seats[0] ? `${t.seats[0].name} (${t.seats[0].players})` : "offen"} gegen ${t.seats[1] ? `${t.seats[1].name} (${t.seats[1].players})` : "offen"}` : "frei"}
           </li>
         ))}
       </ul>

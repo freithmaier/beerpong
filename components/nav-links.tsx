@@ -6,8 +6,8 @@ import Link from "next/link";
 
 const items: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/", label: "Plätze", Icon: LayoutGrid },
-  { href: "/tabellen", label: "Tabellen", Icon: Trophy },
   { href: "/spiele", label: "Spiele", Icon: List },
+  { href: "/tabellen", label: "Tabellen", Icon: Trophy },
 ];
 
 const adminItem = { href: "/admin", label: "Admin", Icon: ShieldCheck };

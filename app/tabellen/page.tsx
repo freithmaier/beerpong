@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Rise, Stagger } from "@/components/motion";
 import { BlockSkeleton, EmptyState } from "@/components/states";
-import { FinalRankingCard, GroupTable, KnockoutCard } from "@/components/standings";
+import { FinalRankingCard, GroupTable } from "@/components/standings";
 import { TeamName, TeamProvider } from "@/components/team-name";
 import { tile } from "@/components/ui";
-import { GROUP_IDS, finalRanking, isKnockout } from "@/lib/tournament";
+import { GROUP_IDS, finalRanking } from "@/lib/tournament";
 import { loadView } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Tabellen" };
@@ -40,11 +40,6 @@ async function Standings() {
         {ranking && (
           <Rise>
             <FinalRankingCard ranking={ranking} />
-          </Rise>
-        )}
-        {v.games.some(isKnockout) && (
-          <Rise>
-            <KnockoutCard games={v.games} />
           </Rise>
         )}
         {GROUP_IDS.map((g) => (

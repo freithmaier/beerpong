@@ -61,7 +61,7 @@ Die Startseite „Plätze“ ist ein schematisches Low-Poly-Modell des Turnierra
 
 Die Optik kommt vom Licht, nicht von Kantenlinien: drei warme Glühbirnen am Firstbalken werfen weiche Schatten (einmal berechnet und dann eingefroren, das spart Akku), dazu eine helle Grundbeleuchtung, eine kleine selbst erzeugte Umgebung für Glanz, eine einfache Verdunklung in Ecken und unter der Decke (`components/room/room-ao.ts`) und eine leichte Randabdunklung über dem Bild. Es werden keine Bilder oder Modelle aus dem Netz geladen.
 
-Die zwei Tische zeigen live, wer wo spielt: An jedem Tischende stehen zehn Becher, rot für Team 1 (hinten) und blau für Team 2 (vorn), darüber der Teamname mit Siegen und Niederlagen aus der Gruppenphase („W2 L1“). Ein dunkles Schild in der Tischmitte sagt, um welches Spiel es geht: Gruppenname, Halbfinale, Finale oder „Spiel um Platz 5“. Ein Tisch ohne Spiel hat blasse Becher und keine Schilder.
+Die zwei Tische zeigen live, wer wo spielt: An jedem Tischende stehen zehn Becher, rot für Team 1 (hinten) und blau für Team 2 (vorn), darüber ein Schild mit Teamname, Siegen und Niederlagen aus der Gruppenphase („W2 L1“) und den beiden Spielernamen. Ein dunkles Schild in der Tischmitte sagt, um welches Spiel es geht: Gruppenname, Halbfinale, Finale oder „Spiel um Platz 5“. Ein Tisch ohne Spiel hat blasse Becher und keine Schilder.
 
 Die Kamera steht fest im Raum, mit extremem Weitwinkel, damit man alles auf einmal sieht. Zum Umschauen bewegt man die Maus über das Bild (Mitte = Grundstellung, Rand = ganz nach hinten gedreht) oder zieht mit dem Finger. Man kann sich einmal ganz herumdrehen und auch nach oben und unten schauen. Sobald die Maus das Bild verlässt oder der Finger loslässt, springt der Blick weich in die Grundstellung zurück. Die alte Adresse `/3d` leitet auf die Startseite.
 
@@ -83,6 +83,10 @@ Die Datenbank ist MongoDB Atlas, dort muss die IP des Webhostings freigegeben se
 ## Design
 
 Bento-Kacheln mit Verläufen, Schrift Figtree, Icons von [lucide](https://lucide.dev). Alle Animationen laufen mit [motion](https://motion.dev) (`motion/react`) und werden abgeschaltet, wenn das Gerät „Bewegung reduzieren“ eingestellt hat. Der Hintergrund ist bewusst ruhig (zwei weiche Farbverläufe, keine Dauer-Animation), das spart Akku. Becher und Ball als SVG dienen nur als Dekoration, sie zeigen keine Spielstände.
+
+### Icons, Manifest und Vorschaubild
+
+Das Zeichen der App (Becher mit Ball auf dem Violett-Pink-Verlauf) steht als SVG in `lib/brand.ts`. Daraus erzeugt `node scripts/make-icons.ts` das Favicon, `app/icon.png`, `app/apple-icon.png` und die Icons für die Installation auf dem Startbildschirm (`public/icons/`). Das ist nur nötig, wenn sich das Zeichen ändert. `app/manifest.ts` beschreibt die App für „Zum Startbildschirm hinzufügen“. Das Vorschaubild für WhatsApp und andere Messenger (`app/opengraph-image.tsx`, 1200 × 630) wird beim Build gerendert, die Schrift kommt aus `@fontsource/figtree`. Die Adresse der Seite steht in `SITE_URL` (`lib/brand.ts`), weil die Vorschaubilder eine volle URL brauchen. Messenger merken sich die Vorschau lange, nach einer Änderung hilft ein Link mit anderem Anhang (zum Beispiel `?v=2`).
 
 ## Aufbau
 

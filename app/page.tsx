@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Room3D } from "@/components/room-3d";
 import type { TableInfo } from "@/components/room/types";
-import { TABLE_COUNT, gameLabel } from "@/lib/tournament";
+import { TABLE_COUNT, TOURNAMENT_NAME, gameLabel } from "@/lib/tournament";
 import { loadView } from "@/lib/view";
 
-export const metadata: Metadata = { title: "Plätze" };
+// Die Vorlage aus dem Layout greift auf der Startseite nicht (gleiches Segment), deshalb der volle Titel.
+export const metadata: Metadata = { title: { absolute: `Plätze | ${TOURNAMENT_NAME}` } };
 
 export default function Page() {
   return (
@@ -28,7 +29,7 @@ async function Rooms() {
   const v = await loadView();
   const seat = (id: string | null) => {
     const team = id ? v.teamInfo[id] : undefined;
-    return team ? { name: team.name, wins: team.wins, losses: team.losses } : null;
+    return team ? { name: team.name, players: `${team.player1} · ${team.player2}`, wins: team.wins, losses: team.losses } : null;
   };
   const tables: TableInfo[] = Array.from({ length: TABLE_COUNT }, (_, i) => {
     const n = i + 1;

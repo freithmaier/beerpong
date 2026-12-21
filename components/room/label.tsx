@@ -5,15 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { HOME } from "./view";
 
-type Drawn = { texture: THREE.CanvasTexture; aspect: number; anchorX: number; anchorY: number };
+type Drawn = { texture: THREE.CanvasTexture; w: number; h: number; anchorX: number; anchorY: number };
 
 /** Ein Stück Text auf dem Schild mit eigener Größe und Farbe. `gap` ist der Abstand davor. */
 type Part = { text: string; px: number; color: string; gap?: number };
 
 type Spec = {
   parts: Part[];
-  /** Farbiger Punkt vor dem Text (Teamfarbe), sonst keiner */
-  dot?: string;
+  /** Zweite, kleinere Zeile unter dem Namen (zum Beispiel die Spieler) */
+  sub?: { text: string; px: number; color: string };
   /** Spitze nach unten, die auf die Becher zeigt */
   pointer: boolean;
   /** Wo die Spitze sitzt, von links (0) bis rechts (1). So lässt sich ein Schild am Bildrand nach innen schieben. */
@@ -24,11 +24,11 @@ type Spec = {
 const FONT_PX = 56;
 const PAD_X = 38;
 const PAD_Y = 22;
-const DOT = 15;
-const DOT_GAP = 16;
 const POINTER = 22;
 const SHADOW = 30;
 const MAX_TEXT = 760;
+const SUB_GAP = 8;
+const SUB_WEIGHT = 600;
 const WIN = "#15803d";
 const LOSS = "#b91c1c";
 
@@ -42,27 +42,39 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath();
 }
 
-/** Zeichnet ein Schild: Karte mit weichem Schatten, optional Punkt und Spitze, dazu der Text in mehreren Teilen. */
-function drawCard({ parts, dot, pointer, pointerAt = 0.5, background }: Spec, family: string): Drawn {
+/** Zeichnet ein Schild: Karte mit weichem Schatten, optional Spitze, dazu der Text in mehreren Teilen. */
+function drawCard({ parts, sub, pointer, pointerAt = 0.5, background }: Spec, family: string): Drawn {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
-  const font = (px: number) => `800 ${px}px ${family}`;
+  const font = (px: number, weight = 800) => `${weight} ${px}px ${family}`;
   const measure = (scale: number) =>
     parts.map((p) => {
       ctx.font = font(Math.round(p.px * scale));
       return ctx.measureText(p.text).width + (p.gap ?? 0) * scale;
     });
+  const measureSub = (scale: number) => {
+    if (!sub) return 0;
+    ctx.font = font(Math.round(sub.px * scale), SUB_WEIGHT);
+    return ctx.measureText(sub.text).width;
+  };
 
-  // Ist der Text zu lang, wird alles gleichmäßig kleiner.
+  // Ist eine Zeile zu lang, wird alles gleichmäßig kleiner.
   let scale = 1;
-  const total = measure(1).reduce((a, b) => a + b, 0);
-  if (total > MAX_TEXT) scale = MAX_TEXT / total;
+  const widest = Math.max(
+    measure(1).reduce((a, b) => a + b, 0),
+    measureSub(1),
+  );
+  if (widest > MAX_TEXT) scale = MAX_TEXT / widest;
   const widths = measure(scale);
-  const textWidth = widths.reduce((a, b) => a + b, 0);
+  const textWidth = Math.max(
+    widths.reduce((a, b) => a + b, 0),
+    measureSub(scale),
+  );
 
-  const lead = dot ? DOT * 2 + DOT_GAP : 0;
-  const cardW = Math.ceil(PAD_X * 2 + lead + textWidth);
-  const cardH = Math.round(Math.max(...parts.map((p) => p.px)) * scale) + PAD_Y * 2;
+  const cardW = Math.ceil(PAD_X * 2 + textWidth);
+  const lineH = Math.round(Math.max(...parts.map((p) => p.px)) * scale);
+  const subH = sub ? Math.round(sub.px * scale) : 0;
+  const cardH = lineH + (sub ? SUB_GAP + subH : 0) + PAD_Y * 2;
   const tipH = pointer ? POINTER : 0;
   const w = cardW + SHADOW * 2;
   const h = cardH + tipH + SHADOW * 2;
@@ -97,22 +109,23 @@ function drawCard({ parts, dot, pointer, pointerAt = 0.5, background }: Spec, fa
   ctx.fill();
 
   const midY = cardY + cardH / 2;
+  // Die erste Zeile sitzt oben, eine zweite Zeile darunter.
+  const lineY = cardY + PAD_Y + lineH / 2;
   let x = cardX + PAD_X;
-  if (dot) {
-    ctx.fillStyle = dot;
-    ctx.beginPath();
-    ctx.arc(x + DOT, midY, DOT, 0, Math.PI * 2);
-    ctx.fill();
-    x += lead;
-  }
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
+  const textX = x;
   parts.forEach((p, i) => {
     ctx.font = font(Math.round(p.px * scale));
     ctx.fillStyle = p.color;
-    ctx.fillText(p.text, x + (p.gap ?? 0) * scale, midY + 2);
+    ctx.fillText(p.text, x + (p.gap ?? 0) * scale, lineY + 2);
     x += widths[i];
   });
+  if (sub) {
+    ctx.font = font(Math.round(sub.px * scale), SUB_WEIGHT);
+    ctx.fillStyle = sub.color;
+    ctx.fillText(sub.text, textX, cardY + PAD_Y + lineH + SUB_GAP + subH / 2 + 1);
+  }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -122,7 +135,7 @@ function drawCard({ parts, dot, pointer, pointerAt = 0.5, background }: Spec, fa
   // Anker der Sprite: die Spitze bei Schildern mit Spitze, sonst die Mitte der Karte.
   const anchorX = pointer ? tipX / w : 0.5;
   const anchorY = pointer ? (h - tip) / h : (h - midY) / h;
-  return { texture, aspect: w / h, anchorX, anchorY };
+  return { texture, w, h, anchorX, anchorY };
 }
 
 /** Wartet, bis die Schrift der Seite geladen ist, und malt dann das Schild. */
@@ -134,6 +147,7 @@ function useCard(spec: Spec) {
     const family = getComputedStyle(document.body).fontFamily;
     document.fonts
       .load(`800 ${FONT_PX}px ${family}`, spec.parts.map((p) => p.text).join(" "))
+      .then(() => (spec.sub ? document.fonts.load(`${SUB_WEIGHT} ${spec.sub.px}px ${family}`, spec.sub.text) : undefined))
       .catch(() => undefined)
       .then(() => {
         if (cancelled) return;
@@ -149,11 +163,12 @@ function useCard(spec: Spec) {
 }
 
 /** Ein Schild als Sprite: zeigt immer zur Kamera und wird mit der Entfernung nur abgeschwächt kleiner, damit Namen hinten lesbar bleiben. */
-function CardSprite({ spec, position, height }: { spec: Spec; position: [number, number, number]; height: number }) {
+function CardSprite({ spec, position, perPx }: { spec: Spec; position: [number, number, number]; perPx: number }) {
   const drawn = useCard(spec);
   const invalidate = useThree((s) => s.invalidate);
   const [x, y, z] = position;
-  const size = useMemo(() => height * Math.pow(HOME.distanceTo(new THREE.Vector3(x, y, z)) / 3, 0.55), [x, y, z, height]);
+  // Meter pro Bildpunkt der Leinwand: So bleibt die Schrift gleich groß, auch wenn das Schild höher wird.
+  const unit = useMemo(() => perPx * Math.pow(HOME.distanceTo(new THREE.Vector3(x, y, z)) / 3, 0.55), [x, y, z, perPx]);
 
   useEffect(() => {
     if (drawn) invalidate();
@@ -161,7 +176,7 @@ function CardSprite({ spec, position, height }: { spec: Spec; position: [number,
 
   if (!drawn) return null;
   return (
-    <sprite position={position} center={[drawn.anchorX, drawn.anchorY]} scale={[size * drawn.aspect, size, 1]} renderOrder={10}>
+    <sprite position={position} center={[drawn.anchorX, drawn.anchorY]} scale={[unit * drawn.w, unit * drawn.h, 1]} renderOrder={10}>
       <spriteMaterial map={drawn.texture} transparent depthTest={false} toneMapped={false} />
     </sprite>
   );
@@ -170,14 +185,15 @@ function CardSprite({ spec, position, height }: { spec: Spec; position: [number,
 /** Teamname mit Siegen und Niederlagen („W2 L4“) als Schild über den Bechern. */
 export function Label({
   text,
-  accent,
+  players,
   wins,
   losses,
   pointerAt,
   position,
 }: {
   text: string;
-  accent: string;
+  /** Die beiden Spieler, zum Beispiel „Anna Berger · Ben Huber“ */
+  players: string;
   wins: number;
   losses: number;
   /** Wo die Spitze am Schild sitzt (0 links bis 1 rechts), Standard Mitte */
@@ -191,14 +207,15 @@ export function Label({
         { text: `W${wins}`, px: 38, color: WIN, gap: 20 },
         { text: `L${losses}`, px: 38, color: LOSS, gap: 12 },
       ],
-      dot: accent,
+      sub: { text: players, px: 36, color: "#5b6078" },
       pointer: true,
       pointerAt,
       background: "#ffffff",
     }),
-    [text, accent, wins, losses, pointerAt],
+    [text, players, wins, losses, pointerAt],
   );
-  return <CardSprite spec={spec} position={position} height={0.27} />;
+  // Bezug: ein Schild mit einer Zeile ist 182 Bildpunkte hoch und 0,27 m groß.
+  return <CardSprite spec={spec} position={position} perPx={0.27 / 182} />;
 }
 
 /** Dunkles Schild in der Tischmitte: um welches Spiel es geht (Gruppe, Halbfinale, Finale ...). */
@@ -207,5 +224,6 @@ export function Banner({ text, position }: { text: string; position: [number, nu
     () => ({ parts: [{ text, px: 46, color: "#ffffff" }], pointer: false, background: "#14142b" }),
     [text],
   );
-  return <CardSprite spec={spec} position={position} height={0.25} />;
+  // Bezug: das Spielschild ist 150 Bildpunkte hoch und 0,25 m groß.
+  return <CardSprite spec={spec} position={position} perPx={0.25 / 150} />;
 }

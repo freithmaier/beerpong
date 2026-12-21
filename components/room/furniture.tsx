@@ -135,7 +135,7 @@ export function Tables({ tables }: { tables: TableInfo[] }) {
             {info.seats[0] && (
               <Label
                 text={info.seats[0].name}
-                accent={COLORS.team1}
+                players={info.seats[0].players}
                 pointerAt={lean}
                 wins={info.seats[0].wins}
                 losses={info.seats[0].losses}
@@ -145,7 +145,7 @@ export function Tables({ tables }: { tables: TableInfo[] }) {
             {info.seats[1] && (
               <Label
                 text={info.seats[1].name}
-                accent={COLORS.team2}
+                players={info.seats[1].players}
                 pointerAt={lean}
                 wins={info.seats[1].wins}
                 losses={info.seats[1].losses}

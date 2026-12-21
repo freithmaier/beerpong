@@ -1,5 +1,5 @@
-/** Ein Team an einem Tischende, mit Siegen und Niederlagen aus der Gruppenphase. */
-export type Seat = { name: string; wins: number; losses: number };
+/** Ein Team an einem Tischende, mit den Spielern und den Siegen und Niederlagen aus der Gruppenphase. */
+export type Seat = { name: string; players: string; wins: number; losses: number };
 
 /** Was an einem Tisch gerade los ist. `seats[0]` steht am hinteren, `seats[1]` am vorderen Tischende. */
 export type TableInfo = {
