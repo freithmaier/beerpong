@@ -86,7 +86,7 @@ Bento-Kacheln mit Verläufen, Schrift Figtree, Icons von [lucide](https://lucide
 
 ### Icons, Manifest und Vorschaubild
 
-Das Zeichen der App (Becher mit Ball auf dem Violett-Pink-Verlauf) steht als SVG in `lib/brand.ts`. Daraus erzeugt `node scripts/make-icons.ts` das Favicon, `app/icon.png`, `app/apple-icon.png` und die Icons für die Installation auf dem Startbildschirm (`public/icons/`). Das ist nur nötig, wenn sich das Zeichen ändert. `app/manifest.ts` beschreibt die App für „Zum Startbildschirm hinzufügen“. Das Vorschaubild für WhatsApp und andere Messenger (`app/opengraph-image.tsx`, 1200 × 630) wird beim Build gerendert, die Schrift kommt aus `@fontsource/figtree`. Die Adresse der Seite steht in `SITE_URL` (`lib/brand.ts`), weil die Vorschaubilder eine volle URL brauchen. Messenger merken sich die Vorschau lange, nach einer Änderung hilft ein Link mit anderem Anhang (zum Beispiel `?v=2`).
+Das Zeichen der App (Becher mit Ball auf dem Violett-Pink-Verlauf) steht als SVG in `lib/brand.ts`. Daraus erzeugt `node scripts/make-icons.ts` das Favicon, `app/icon.png`, `app/apple-icon.png` und die Icons für die Installation auf dem Startbildschirm (`public/brand/`). Das ist nur nötig, wenn sich das Zeichen ändert. `app/manifest.ts` beschreibt die App für „Zum Startbildschirm hinzufügen“. Das Vorschaubild für WhatsApp und andere Messenger (`app/opengraph-image.tsx`, 1200 × 630) wird beim Build gerendert, die Schrift kommt aus `@fontsource/figtree`. Die Adresse der Seite steht in `SITE_URL` (`lib/brand.ts`), weil die Vorschaubilder eine volle URL brauchen. Messenger merken sich die Vorschau lange, nach einer Änderung hilft ein Link mit anderem Anhang (zum Beispiel `?v=2`).
 
 ## Aufbau
 

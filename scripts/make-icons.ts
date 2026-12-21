@@ -43,8 +43,8 @@ await Promise.all([
   writeFile("app/favicon.ico", favicon),
   writeFile("app/icon.png", await png(rounded, 512)),
   writeFile("app/apple-icon.png", await png(full, 180)),
-  writeFile("public/icons/icon-192.png", await png(rounded, 192)),
-  writeFile("public/icons/icon-512.png", await png(rounded, 512)),
-  writeFile("public/icons/maskable-512.png", await png(maskable, 512)),
+  writeFile("public/brand/icon-192.png", await png(rounded, 192)),
+  writeFile("public/brand/icon-512.png", await png(rounded, 512)),
+  writeFile("public/brand/maskable-512.png", await png(maskable, 512)),
 ]);
 console.log("Icons geschrieben");
