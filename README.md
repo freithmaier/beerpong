@@ -82,7 +82,7 @@ Die Datenbank ist MongoDB Atlas, dort muss die IP des Webhostings freigegeben se
 
 ## Design
 
-Bento-Kacheln mit Verläufen, Schrift Figtree, Icons von [lucide](https://lucide.dev). Alle Animationen laufen mit [motion](https://motion.dev) (`motion/react`) und werden abgeschaltet, wenn das Gerät „Bewegung reduzieren“ eingestellt hat. Im Hintergrund treiben große, stark verwischte Becher und Bälle langsam vorbei, nur als Farbe und Stimmung. Die Becher sind reine Dekoration, sie zeigen keine Spielstände.
+Bento-Kacheln mit Verläufen, Schrift Figtree, Icons von [lucide](https://lucide.dev). Alle Animationen laufen mit [motion](https://motion.dev) (`motion/react`) und werden abgeschaltet, wenn das Gerät „Bewegung reduzieren“ eingestellt hat. Der Hintergrund ist bewusst ruhig (zwei weiche Farbverläufe, keine Dauer-Animation), das spart Akku. Becher und Ball als SVG dienen nur als Dekoration, sie zeigen keine Spielstände.
 
 ## Aufbau
 
@@ -90,4 +90,4 @@ Bento-Kacheln mit Verläufen, Schrift Figtree, Icons von [lucide](https://lucide
 - `lib/store.ts`: alle MongoDB-Zugriffe, `lib/mongodb.ts`: Verbindung und Indizes
 - `lib/auth.ts`: PIN-Prüfung und signierter Cookie
 - `app/actions.ts`: Server Actions, jede prüft die Anmeldung
-- `app/`: Seiten, `components/`: wiederverwendbare Bausteine (`motion.tsx` Animationen, `beer-art.tsx` Becher und Ball als SVG, `backdrop.tsx` Hintergrund)
+- `app/`: Seiten, `components/`: wiederverwendbare Bausteine (`motion.tsx` Animationen, `beer-art.tsx` Becher und Ball als SVG)

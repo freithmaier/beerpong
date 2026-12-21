@@ -19,6 +19,9 @@ function Camera() {
 
 /** Der ganze Raum als react-three-fiber-Szene. */
 export function RoomCanvas({ tables }: { tables: TableInfo[] }) {
+  // Die Daten kommen bei jedem Neuladen als neues Objekt an. Verglichen wird der Inhalt, damit die
+  // Schatten nur neu berechnet werden, wenn sich an den Tischen wirklich etwas ändert.
+  const contentKey = JSON.stringify(tables);
   return (
     <Canvas
       frameloop="demand"
@@ -39,7 +42,7 @@ export function RoomCanvas({ tables }: { tables: TableInfo[] }) {
       <Details />
       <Tables tables={tables} />
       {/* Als Letztes, damit alle Objekte schon stehen, wenn die Schatten berechnet werden. */}
-      <ShadowBake version={tables} />
+      <ShadowBake version={contentKey} />
     </Canvas>
   );
 }

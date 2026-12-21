@@ -76,10 +76,6 @@ body {
 body:has(.admin-root) {
   background: #f1f2f6;
 }
-/* Im Admin-Bereich soll nichts ablenken: der Hintergrund mit Bechern und Bällen entfällt */
-body:has(.admin-root) [data-backdrop] {
-  display: none;
-}
 
 .tabular {
   font-variant-numeric: tabular-nums;
