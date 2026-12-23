@@ -6,7 +6,7 @@ export type TableInfo = {
   n: number;
   /** Läuft gerade ein Spiel? Sonst ist der Tisch frei. */
   playing: boolean;
-  /** Um welches Spiel es geht: Gruppe, Halbfinale, Finale, Spiel um Platz 5 ... Ohne Spiel null. */
+  /** Um welches Spiel es geht: Gruppenphase, Halbfinale, Finale, Spiel um Platz 3. Ohne Spiel null. */
   title: string | null;
   seats: [Seat | null, Seat | null];
 };

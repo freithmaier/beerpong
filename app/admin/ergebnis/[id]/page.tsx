@@ -9,6 +9,7 @@ import { aBtn, aBtnDanger, aBtnDangerSolid } from "@/components/admin-ui";
 import { ResultForm } from "@/components/result-form";
 import { BlockSkeleton } from "@/components/states";
 import { asTable, tableStyle } from "@/components/ui";
+import { GROUP_STAGE_LABEL } from "@/lib/tournament";
 import { loadView } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Ergebnis eintragen", robots: { index: false } };
@@ -33,7 +34,7 @@ async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   if (game.status === "open" || !t1 || !t2) redirect("/admin");
 
   const table = asTable(game.table);
-  const where = game.groupId ? v.groupNames[game.groupId] : game.title;
+  const where = game.title ?? GROUP_STAGE_LABEL;
   const back = game.status === "done" ? "/admin/spiele" : "/admin";
 
   return (

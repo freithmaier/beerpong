@@ -53,7 +53,7 @@ function TeamCard({ team, onClose }: { team: TeamInfo; onClose: () => void }) {
     <div className="p-5">
       <h2 className="text-[30px] font-extrabold leading-8 tracking-[-0.02em]">{team.name}</h2>
       <p className="mt-1 text-lg text-muted">
-        {team.groupName ? `${team.groupName}${team.rank ? `, Platz ${team.rank}` : ""}` : "Noch keiner Gruppe zugeteilt"}
+        {team.rank ? `Platz ${team.rank} in der Tabelle` : "Noch kein Spiel gespielt"}
       </p>
 
       <h3 className="mt-5 text-lg font-bold">Spieler</h3>

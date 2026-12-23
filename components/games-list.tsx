@@ -3,7 +3,7 @@
 import { ArrowDown, Trophy } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useState } from "react";
-import { sectionGames, type Game, type GroupNames } from "@/lib/tournament";
+import { GROUP_STAGE_LABEL, sectionGames, type Game } from "@/lib/tournament";
 import { ScoreCell, Side } from "./standings";
 import { asTable, tableStyle, tile } from "./ui";
 
@@ -16,11 +16,11 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["key"];
 
 /**
- * Alle Spiele mit Filter. Die Finalrunde steht, sobald sie läuft, als Turnierbaum über den
- * Gruppen. Beim Umschalten gleiten die Zeilen ein und aus.
- * `seeds` gibt je Team seine Platzierung in der Gruppe an (A1 = Erster der Gruppe A).
+ * Alle Spiele mit Filter. Die Finalrunde steht, sobald sie läuft, als Turnierbaum über der
+ * Gruppenphase. Beim Umschalten gleiten die Zeilen ein und aus.
+ * `seeds` gibt je Team seine Platzierung aus der Gruppenphase an (1. = Erster der Tabelle).
  */
-export function GamesList({ games, groupNames, seeds }: { games: Game[]; groupNames: GroupNames; seeds: Record<string, string> }) {
+export function GamesList({ games, seeds }: { games: Game[]; seeds: Record<string, string> }) {
   const [filter, setFilter] = useState<Filter>("all");
   const count = (k: Filter) => (k === "all" ? games.length : games.filter((g) => g.status === k).length);
   const sections = sectionGames(filter === "all" ? games : games.filter((g) => g.status === filter));
@@ -61,8 +61,8 @@ export function GamesList({ games, groupNames, seeds }: { games: Game[]; groupNa
           section.key === "ko" ? (
             <FinalRound key="ko" games={section.games} all={games} seeds={seeds} connectors={filter === "all"} />
           ) : (
-            <section key={section.key} className={`${tile} overflow-hidden p-3`} aria-label={groupNames[section.key]}>
-              <h2 className="px-2 pb-1 pt-1 text-[19px] font-extrabold tracking-[-0.01em]">{groupNames[section.key]}</h2>
+            <section key={section.key} className={`${tile} overflow-hidden p-3`} aria-label={GROUP_STAGE_LABEL}>
+              <h2 className="px-2 pb-1 pt-1 text-[19px] font-extrabold tracking-[-0.01em]">{GROUP_STAGE_LABEL}</h2>
               <Rows games={section.games} all={games} />
             </section>
           ),
@@ -138,7 +138,7 @@ function Advance({ items }: { items: string[] }) {
 
 /**
  * Die Finalrunde als Baum von oben nach unten: Halbfinale, daraus Finale (Sieger) und Spiel um
- * Platz 3 (Verlierer), darunter die Platzierungsspiele der übrigen Teams. Mit Filter fehlen die
+ * Platz 3 (Verlierer), darunter bei älteren Turnieren die Platzierungsspiele. Mit Filter fehlen die
  * Pfeile, weil dann nicht mehr alle Runden zu sehen sind.
  */
 function FinalRound({ games, all, seeds, connectors }: { games: Game[]; all: readonly Game[]; seeds: Record<string, string>; connectors: boolean }) {

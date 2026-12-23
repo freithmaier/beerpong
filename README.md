@@ -5,11 +5,13 @@ Next.js 16 (App Router, Cache Components), Tailwind 4, MongoDB.
 
 ## Ablauf des Turniers
 
-1. **Aufstellung:** Der Admin legt Teams an (Teamname plus zwei Spielernamen), verteilt sie zufällig oder von Hand auf zwei Gruppen und benennt die Gruppen bei Bedarf um.
-2. **Gruppenphase:** Jeder gegen jeden innerhalb der Gruppe. Der Admin legt fest, welches Spiel an Tisch 1 und welches an Tisch 2 läuft, und trägt danach den Sieger und die übrigen Becher ein. Ein Sieg zählt 3 Punkte, bei Gleichstand entscheidet der Becherunterschied.
-3. **Finalrunde:** Erst wenn alle Gruppenspiele gespielt sind, startet der Admin die Finalrunde. Halbfinale (Erster gegen Zweiten der anderen Gruppe), Finale, Spiel um Platz 3 und Platzierungsspiele für alle übrigen Teams (3. gegen 3. um Platz 5, 4. gegen 4. um Platz 7 und so weiter). Am Ende steht der Endstand.
+1. **Aufstellung:** Der Admin legt mindestens vier Teams an (Teamname plus zwei Spielernamen).
+2. **Gruppenphase:** Alle Teams spielen in einer Gruppe jeder gegen jeden. Der Admin legt fest, welches Spiel an Tisch 1 und welches an Tisch 2 läuft, und trägt danach den Sieger und die übrigen Becher ein. Ein Sieg zählt 3 Punkte, bei Gleichstand entscheidet der Becherunterschied.
+3. **Finalrunde:** Erst wenn alle Gruppenspiele gespielt sind, startet der Admin die Finalrunde. Die besten vier spielen das Halbfinale (1. gegen 4., 2. gegen 3.), danach folgen Finale und Spiel um Platz 3. Ab Platz 5 zählt im Endstand die Tabelle.
 
-Öffentlich sichtbar sind Tabellen, Plätze (wer spielt gerade wo) und alle Spiele, gegliedert nach Gruppe A und Gruppe B. Sobald die Finalrunde läuft, steht sie als Turnierbaum über den Gruppen: Halbfinale (mit Kürzeln wie A1 und B2 für die Platzierung in der Gruppe), darunter Finale für die Sieger und Spiel um Platz 3 für die Verlierer, ganz unten die Platzierungsspiele. Die Seiten haben keine Titelzeile, die Navigation unten zeigt, wo man ist. Spiele werden in der Oberfläche nicht durchnummeriert (die Nummer steckt nur als Reihenfolge in der Datenbank). Überall steht der Teamname, die Spieler erscheinen beim Antippen. Die Seiten aktualisieren sich alle 10 Sekunden von selbst.
+Früher gab es zwei Gruppen. Ein damit gestartetes Turnier läuft weiter: In der Gruppenphase ergänzt die App beim nächsten Aufruf einmalig die fehlenden Spiele zwischen den Gruppen (`completeGroupGames` in `lib/store.ts`), gespielte Ergebnisse bleiben. Eine schon laufende Finalrunde wird mit ihren Spielen zu Ende gespielt. Die alten Felder `groupId` und `groupNames` in der Datenbank werden ignoriert.
+
+Öffentlich sichtbar sind Tabelle, Plätze (wer spielt gerade wo) und alle Spiele. Sobald die Finalrunde läuft, steht sie als Turnierbaum über der Gruppenphase: Halbfinale (mit der Platzierung aus der Tabelle), darunter Finale für die Sieger und Spiel um Platz 3 für die Verlierer. Die Seiten haben keine Titelzeile, die Navigation unten zeigt, wo man ist. Spiele werden in der Oberfläche nicht durchnummeriert (die Nummer steckt nur als Reihenfolge in der Datenbank). Überall steht der Teamname, die Spieler erscheinen beim Antippen. Die Seiten aktualisieren sich alle 10 Sekunden von selbst.
 
 ## Einrichten
 
@@ -43,8 +45,8 @@ Der Admin-Bereich liegt unter `/admin` und ist nirgends verlinkt. Der Admin-Bere
 
 | Seite | Zweck |
 | --- | --- |
-| `/admin` | Große Kachel „Nächster Schritt“ (Teams anlegen, Gruppen verteilen, Gruppenphase starten, Finalrunde starten), Tische belegen, laufende Spiele beenden, offene Spiele an einen Tisch schicken |
-| `/admin/teams` | Teams anlegen, ändern, löschen, Gruppen zuteilen, zufällig verteilen, Gruppen umbenennen |
+| `/admin` | Große Kachel „Nächster Schritt“ (Teams anlegen, Gruppenphase starten, Finalrunde starten), Tische belegen, laufende Spiele beenden, offene Spiele an einen Tisch schicken |
+| `/admin/teams` | Teams anlegen, ändern, löschen |
 | `/admin/spiele` | alle Spiele, Ergebnisse ändern oder löschen |
 | `/admin/turnier` | Phase im Detail, Finalrunde zurücknehmen, **Zurücksetzen** (Gruppenphase und Finalrunde lassen sich auch von der Startseite aus starten) |
 
@@ -52,8 +54,8 @@ Der Admin-Bereich liegt unter `/admin` und ist nirgends verlinkt. Der Admin-Bere
 
 Auf `/admin/turnier` gibt es zwei Stufen, beide mit Rückfrage:
 
-- **Ergebnisse zurücksetzen:** löscht Spielplan und alle Ergebnisse. Teams und Gruppen bleiben, das Turnier steht wieder auf Aufstellung.
-- **Alles löschen und neu beginnen:** löscht zusätzlich alle Teams und die Gruppennamen.
+- **Ergebnisse zurücksetzen:** löscht Spielplan und alle Ergebnisse. Die Teams bleiben, das Turnier steht wieder auf Aufstellung.
+- **Alles löschen und neu beginnen:** löscht zusätzlich alle Teams.
 
 ## Plätze als 3D-Ansicht
 
@@ -61,7 +63,7 @@ Die Startseite „Plätze“ ist ein schematisches Low-Poly-Modell des Turnierra
 
 Die Optik kommt vom Licht, nicht von Kantenlinien: drei warme Glühbirnen am Firstbalken werfen weiche Schatten (einmal berechnet und dann eingefroren, das spart Akku), dazu eine helle Grundbeleuchtung, eine kleine selbst erzeugte Umgebung für Glanz, eine einfache Verdunklung in Ecken und unter der Decke (`components/room/room-ao.ts`) und eine leichte Randabdunklung über dem Bild. Es werden keine Bilder oder Modelle aus dem Netz geladen.
 
-Die zwei Tische zeigen live, wer wo spielt: An jedem Tischende stehen zehn Becher, rot für Team 1 (hinten) und blau für Team 2 (vorn), darüber ein Schild mit Teamname, Siegen und Niederlagen aus der Gruppenphase („W2 L1“) und den beiden Spielernamen. Ein dunkles Schild in der Tischmitte sagt, um welches Spiel es geht: Gruppenname, Halbfinale, Finale oder „Spiel um Platz 5“. Ein Tisch ohne Spiel hat blasse Becher und keine Schilder.
+Die zwei Tische zeigen live, wer wo spielt: An jedem Tischende stehen zehn Becher, rot für Team 1 (hinten) und blau für Team 2 (vorn), darüber ein Schild mit Teamname, Siegen und Niederlagen aus der Gruppenphase („W2 L1“) und den beiden Spielernamen. Ein dunkles Schild in der Tischmitte sagt, um welches Spiel es geht: Gruppenphase, Halbfinale, Finale oder „Spiel um Platz 3“. Ein Tisch ohne Spiel hat blasse Becher und keine Schilder.
 
 Die Kamera steht fest im Raum, mit extremem Weitwinkel, damit man alles auf einmal sieht. Zum Umschauen bewegt man die Maus über das Bild (Mitte = Grundstellung, Rand = ganz nach hinten gedreht) oder zieht mit dem Finger. Man kann sich einmal ganz herumdrehen und auch nach oben und unten schauen. Sobald die Maus das Bild verlässt oder der Finger loslässt, springt der Blick weich in die Grundstellung zurück. Die alte Adresse `/3d` leitet auf die Startseite.
 
@@ -90,7 +92,7 @@ Das Zeichen der App (Becher mit Ball auf dem Violett-Pink-Verlauf) steht als SVG
 
 ## Aufbau
 
-- `lib/tournament.ts`: reine Turnierlogik (Gruppen, Spielplan, Tabellen, Finalrunde, Endstand), getestet in `lib/tournament.test.ts`
+- `lib/tournament.ts`: reine Turnierlogik (Spielplan, Tabelle, Finalrunde, Endstand), getestet in `lib/tournament.test.ts`
 - `lib/store.ts`: alle MongoDB-Zugriffe, `lib/mongodb.ts`: Verbindung und Indizes
 - `lib/auth.ts`: PIN-Prüfung und signierter Cookie
 - `app/actions.ts`: Server Actions, jede prüft die Anmeldung

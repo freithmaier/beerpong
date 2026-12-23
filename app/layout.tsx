@@ -15,7 +15,7 @@ const figtree = Figtree({
 });
 
 const description =
-  "Live-Tabellen, Tische und Spielplan des Kühbach Turniers: Beerpong in zwei Gruppen mit Halbfinale und Finale.";
+  "Live-Tabelle, Tische und Spielplan des Kühbach Turniers: Beerpong, jeder gegen jeden, mit Halbfinale und Finale.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

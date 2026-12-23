@@ -4,29 +4,28 @@ export const TOURNAMENT_NAME = "Kühbach Turnier";
 export const TABLE_COUNT = 2;
 export const CUPS = 10;
 
-export type GroupId = "A" | "B";
-export const GROUP_IDS: GroupId[] = ["A", "B"];
+/** So viele Teams kommen aus der Gruppenphase ins Halbfinale, so viele braucht das Turnier mindestens. */
+export const QUALIFIERS = 4;
+export const GROUP_STAGE_LABEL = "Gruppenphase";
+
 export type Phase = "setup" | "groups" | "playoffs";
 export type Stage = "group" | "semi" | "final" | "third" | "place";
 export type GameStatus = "open" | "live" | "done";
-export type GroupNames = Record<GroupId, string>;
 
 export type Team = {
   id: string;
   name: string;
   player1: string;
   player2: string;
-  groupId: GroupId | null;
 };
 
 export type Game = {
   id: string;
   number: number;
   stage: Stage;
-  groupId: GroupId | null;
-  /** Nur bei Platzierungsspielen: um welchen Platz gespielt wird (5, 7, ...) */
+  /** Um welchen Platz es geht: Finale 1, Spiel um Platz 3 (ältere Turniere auch 5, 7 ...) */
   place: number | null;
-  /** Kurzform für Tabellen: A, B, HF, F, P3, P5 ... */
+  /** Kurzform: G (Gruppenphase), HF, F, P3 */
   tag: string;
   /** Langer Titel für K.O.-Spiele, bei Gruppenspielen null */
   title: string | null;
@@ -73,17 +72,6 @@ export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
   return arr;
 }
 
-/** Verteilt Teams zufällig auf zwei Gruppen, die Größen unterscheiden sich um höchstens 1. */
-export function splitIntoGroups(
-  ids: readonly string[],
-  rng: Rng = Math.random,
-): Record<GroupId, string[]> {
-  const mixed = shuffle(ids, rng);
-  const n = mixed.length;
-  const sizeA = n % 2 === 0 ? n / 2 : rng() < 0.5 ? (n + 1) / 2 : (n - 1) / 2;
-  return { A: mixed.slice(0, sizeA), B: mixed.slice(sizeA) };
-}
-
 // ---------------------------------------------------------------------------
 // Spielplan der Gruppenphase
 
@@ -108,7 +96,7 @@ export function roundRobin<T>(items: readonly T[]): [T, T][][] {
 
 type NewGame = Omit<Game, "id" | "number">;
 
-const blankGame: Omit<NewGame, "stage" | "groupId" | "tag"> = {
+const blankGame: Omit<NewGame, "stage" | "tag"> = {
   place: null,
   title: null,
   team1Id: null,
@@ -123,37 +111,31 @@ const blankGame: Omit<NewGame, "stage" | "groupId" | "tag"> = {
   from: null,
 };
 
-/** Alle Gruppenspiele, die Gruppen A und B wechseln sich in der Reihenfolge ab. */
+const pairKey = (a: string, b: string) => [a, b].sort().join("|");
+
+/** Spielplan der Gruppenphase: alle Teams in einer Gruppe, jeder gegen jeden. */
 export function buildGroupGames(teams: readonly Team[]): NewGame[] {
-  const perGroup = GROUP_IDS.map((groupId) => {
-    const ids = teams
-      .filter((t) => t.groupId === groupId)
-      .sort((a, b) => a.name.localeCompare(b.name, "de"))
-      .map((t) => t.id);
-    return roundRobin(ids)
-      .flat()
-      .map(
-        ([team1Id, team2Id]): NewGame => ({
-          ...blankGame,
-          stage: "group",
-          groupId,
-          tag: groupId,
-          team1Id,
-          team2Id,
-        }),
-      );
-  });
-  const [a, b] = perGroup;
-  const out: NewGame[] = [];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if (a[i]) out.push(a[i]);
-    if (b[i]) out.push(b[i]);
-  }
-  return out;
+  const ids = [...teams].sort((a, b) => a.name.localeCompare(b.name, "de")).map((t) => t.id);
+  return roundRobin(ids)
+    .flat()
+    .map(([team1Id, team2Id]) => ({ ...blankGame, stage: "group", tag: "G", team1Id, team2Id }));
+}
+
+/**
+ * Gruppenspiele, die für „jeder gegen jeden“ noch fehlen. Damit wird ein Turnier ergänzt, das noch
+ * mit zwei Gruppen gestartet wurde. Die ID folgt aus der Paarung, so kann keine doppelt entstehen.
+ */
+export function missingGroupGames(teams: readonly Team[], games: readonly Game[]): (NewGame & { id: string })[] {
+  const existing = new Set(
+    games.flatMap((g) => (g.stage === "group" && g.team1Id && g.team2Id ? [pairKey(g.team1Id, g.team2Id)] : [])),
+  );
+  return buildGroupGames(teams)
+    .map((g) => ({ ...g, id: pairKey(g.team1Id!, g.team2Id!) }))
+    .filter((g) => !existing.has(g.id));
 }
 
 // ---------------------------------------------------------------------------
-// Tabellen
+// Tabelle
 
 export function computeStandings(
   teams: readonly Team[],
@@ -199,34 +181,23 @@ export function computeStandings(
   return sorted;
 }
 
-export function standingsByGroup(
-  teams: readonly Team[],
-  games: readonly Game[],
-): Record<GroupId, StandingRow[]> {
-  return {
-    A: computeStandings(teams.filter((t) => t.groupId === "A"), games),
-    B: computeStandings(teams.filter((t) => t.groupId === "B"), games),
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Finalrunde
 
 /**
- * Halbfinale: A1 gegen B2 und B1 gegen A2. Dazu Platzierungsspiele für alle weiteren
- * Plätze (A3 gegen B3 um Platz 5, A4 gegen B4 um Platz 7 ...), Spiel um Platz 3 und Finale.
- * Finale und Platz 3 bekommen ihre Teams erst, wenn die Halbfinals entschieden sind.
+ * Halbfinale der besten vier: 1. gegen 4. und 2. gegen 3. Dazu Spiel um Platz 3 und Finale, beide
+ * bekommen ihre Teams erst, wenn die Halbfinals entschieden sind.
  *
  * `newId` erzeugt die Spiel-IDs, damit Finale und Platz 3 auf die Halbfinals verweisen können.
  */
 export function buildPlayoffGames(
-  a: readonly StandingRow[],
-  b: readonly StandingRow[],
+  standings: readonly StandingRow[],
   newId: () => string,
 ): (NewGame & { id: string })[] {
-  if (a.length < 2 || b.length < 2) {
-    throw new Error("Jede Gruppe braucht mindestens zwei Teams für die Finalrunde.");
+  if (standings.length < QUALIFIERS) {
+    throw new Error(`Für die Finalrunde braucht es mindestens ${QUALIFIERS} Teams.`);
   }
+  const [first, second, third, fourth] = standings.map((r) => r.team.id);
   const mk = (
     stage: Stage,
     tag: string,
@@ -234,19 +205,11 @@ export function buildPlayoffGames(
     team1Id: string | null,
     team2Id: string | null,
     extra: Partial<NewGame> = {},
-  ) => ({ ...blankGame, id: newId(), stage, groupId: null, tag, title, team1Id, team2Id, ...extra });
+  ) => ({ ...blankGame, id: newId(), stage, tag, title, team1Id, team2Id, ...extra });
 
-  const hf1 = mk("semi", "HF", "Halbfinale 1", a[0].team.id, b[1].team.id);
-  const hf2 = mk("semi", "HF", "Halbfinale 2", b[0].team.id, a[1].team.id);
+  const hf1 = mk("semi", "HF", "Halbfinale 1", first, fourth);
+  const hf2 = mk("semi", "HF", "Halbfinale 2", second, third);
   const out = [hf1, hf2];
-
-  const pairs = Math.min(a.length, b.length);
-  for (let i = 2; i < pairs; i++) {
-    const place = 2 * i + 1;
-    out.push(
-      mk("place", `P${place}`, `Spiel um Platz ${place}`, a[i].team.id, b[i].team.id, { place }),
-    );
-  }
   const from: [string, string] = [hf1.id, hf2.id];
   out.push(mk("third", "P3", "Spiel um Platz 3", null, null, { place: 3, from }));
   out.push(mk("final", "F", "Finale", null, null, { place: 1, from }));
@@ -287,27 +250,26 @@ export function placeholderFor(g: Game, slot: 1 | 2, games: readonly Game[]): st
 }
 
 /**
- * Kurzer Name für ein Spiel, zum Beispiel für die 3D-Ansicht: der Gruppenname bei Gruppenspielen,
- * sonst „Halbfinale“, „Finale“, „Spiel um Platz 3“. Beim Halbfinale fehlt die Zahl, bei den
- * Platzspielen gehört sie zum Namen.
+ * Kurzer Name für ein Spiel, zum Beispiel für die 3D-Ansicht: „Gruppenphase“, „Halbfinale“ (ohne
+ * Zahl), „Finale“, „Spiel um Platz 3“.
  */
-export function gameLabel(g: Game, groupNames: GroupNames): string {
-  if (g.stage === "group") return g.groupId ? groupNames[g.groupId] : "Gruppenspiel";
+export function gameLabel(g: Game): string {
+  if (g.stage === "group") return GROUP_STAGE_LABEL;
   if (g.stage === "semi") return "Halbfinale";
   return g.title ?? "Finalrunde";
 }
 
-export type GameSection = { key: GroupId | "ko"; games: Game[] };
+export type GameSection = { key: "group" | "ko"; games: Game[] };
 
 /**
- * Spiele gegliedert: die Finalrunde zuerst (sobald es sie gibt), dann Gruppe A und Gruppe B.
+ * Spiele gegliedert: die Finalrunde zuerst (sobald es sie gibt), dann die Gruppenphase.
  * Innerhalb eines Abschnitts bleibt die Reihenfolge des Spielplans. Leere Abschnitte fehlen.
  */
 export function sectionGames(games: readonly Game[]): GameSection[] {
   const ordered = [...games].sort((a, b) => a.number - b.number);
   const sections: GameSection[] = [
-    { key: "ko" as const, games: ordered.filter(isKnockout) },
-    ...GROUP_IDS.map((id) => ({ key: id, games: ordered.filter((g) => g.stage === "group" && g.groupId === id) })),
+    { key: "ko", games: ordered.filter(isKnockout) },
+    { key: "group", games: ordered.filter((g) => !isKnockout(g)) },
   ];
   return sections.filter((s) => s.games.length > 0);
 }
@@ -317,7 +279,7 @@ export type FinalRank = { rank: number; teamId: string };
 /** Endstand, sobald alle Spiele der Finalrunde gespielt sind, sonst null. */
 export function finalRanking(
   games: readonly Game[],
-  groups: Record<GroupId, StandingRow[]>,
+  standings: readonly StandingRow[],
 ): FinalRank[] | null {
   const ko = games.filter(isKnockout).filter((g) => g.stage !== "semi");
   if (ko.length === 0 || ko.some((g) => g.status !== "done")) return null;
@@ -334,11 +296,10 @@ export function finalRanking(
     add(place, g.winnerId);
     add(place + 1, loserOf(g));
   }
-  // Teams ohne Gegner aus der anderen Gruppe (ungleich große Gruppen) kommen dahinter.
+  // Alle, die nicht in der Finalrunde waren, folgen in der Reihenfolge der Tabelle.
   let next = ranks.length === 0 ? 1 : Math.max(...ranks.map((r) => r.rank)) + 1;
-  const pairs = Math.min(groups.A.length, groups.B.length);
-  for (const g of GROUP_IDS) {
-    for (const row of groups[g].slice(pairs)) add(next++, row.team.id);
+  for (const row of standings) {
+    if (!used.has(row.team.id)) add(next++, row.team.id);
   }
   return ranks.sort((x, y) => x.rank - y.rank);
 }
@@ -376,7 +337,7 @@ export type TeamInfo = {
   name: string;
   player1: string;
   player2: string;
-  groupName: string | null;
+  /** Platz in der Tabelle, vor dem ersten Spiel null */
   rank: number | null;
   played: number;
   wins: number;
@@ -389,15 +350,12 @@ export type TeamInfo = {
 export function buildTeamInfo(
   teams: readonly Team[],
   games: readonly Game[],
-  groupNames: GroupNames,
 ): Record<string, TeamInfo> {
-  const standings = standingsByGroup(teams, games);
+  const rows = new Map(computeStandings(teams, games).map((r) => [r.team.id, r]));
   const nameOf = new Map(teams.map((t) => [t.id, t.name]));
   const out: Record<string, TeamInfo> = {};
   for (const team of teams) {
-    const row = team.groupId
-      ? standings[team.groupId].find((r) => r.team.id === team.id)
-      : undefined;
+    const row = rows.get(team.id);
     const fixtures: Fixture[] = games
       .filter((g) => g.team1Id === team.id || g.team2Id === team.id)
       .sort((x, y) => x.number - y.number)
@@ -423,8 +381,7 @@ export function buildTeamInfo(
       name: team.name,
       player1: team.player1,
       player2: team.player2,
-      groupName: team.groupId ? groupNames[team.groupId] : null,
-      rank: row?.rank ?? null,
+      rank: row && row.played > 0 ? row.rank : null,
       played: row?.played ?? 0,
       wins: row?.wins ?? 0,
       losses: row?.losses ?? 0,

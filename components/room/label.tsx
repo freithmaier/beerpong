@@ -218,7 +218,7 @@ export function Label({
   return <CardSprite spec={spec} position={position} perPx={0.27 / 182} />;
 }
 
-/** Dunkles Schild in der Tischmitte: um welches Spiel es geht (Gruppe, Halbfinale, Finale ...). */
+/** Dunkles Schild in der Tischmitte: um welches Spiel es geht (Gruppenphase, Halbfinale, Finale ...). */
 export function Banner({ text, position }: { text: string; position: [number, number, number] }) {
   const spec = useMemo<Spec>(
     () => ({ parts: [{ text, px: 46, color: "#ffffff" }], pointer: false, background: "#14142b" }),

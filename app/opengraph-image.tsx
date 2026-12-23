@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import { BRAND, SITE_URL, markSvg } from "@/lib/brand";
 import { TOURNAMENT_NAME } from "@/lib/tournament";
 
-export const alt = `${TOURNAMENT_NAME}: Beerpong mit Live-Tabellen, Tischen und Spielplan`;
+export const alt = `${TOURNAMENT_NAME}: Beerpong mit Live-Tabelle, Tischen und Spielplan`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -82,7 +82,7 @@ export default function Image() {
           </div>
           <div style={{ display: "flex", fontSize: 126, fontWeight: 800, lineHeight: 1.02, letterSpacing: -3 }}>Turnier</div>
           <div style={{ display: "flex", marginTop: 34, fontSize: 38, fontWeight: 700, color: "rgba(255,255,255,0.86)" }}>
-            Live-Tabellen, Tische und Spielplan
+            Live-Tabelle, Tische und Spielplan
           </div>
         </div>
 

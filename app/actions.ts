@@ -12,16 +12,8 @@ import {
 } from "@/lib/auth";
 import * as store from "@/lib/store";
 import { UserError } from "@/lib/store";
-import type { GroupId } from "@/lib/tournament";
 
 const str = (fd: FormData, key: string) => String(fd.get(key) ?? "");
-
-function parseGroup(value: FormDataEntryValue | null): GroupId | null | undefined {
-  if (value === null) return undefined; // Feld wurde nicht mitgeschickt (gesperrt)
-  if (value === "") return null;
-  if (value === "A" || value === "B") return value;
-  throw new UserError("Ungültige Gruppe.");
-}
 
 /**
  * Jede Admin-Aktion prüft zuerst die Anmeldung, denn Server Actions lassen sich auch ohne
@@ -60,7 +52,7 @@ export async function logoutAction() {
   redirect("/");
 }
 
-// --- Teams und Gruppen -----------------------------------------------------
+// --- Teams -----------------------------------------------------------------
 
 export async function createTeamAction(_prev: ActionState, fd: FormData) {
   return run(async () => {
@@ -78,7 +70,6 @@ export async function updateTeamAction(_prev: ActionState, fd: FormData) {
     await store.updateTeam(
       str(fd, "id"),
       { name: str(fd, "name"), player1: str(fd, "player1"), player2: str(fd, "player2") },
-      parseGroup(fd.get("groupId")),
     );
     return "Gespeichert.";
   });
@@ -88,20 +79,6 @@ export async function deleteTeamAction(_prev: ActionState, fd: FormData) {
   return run(async () => {
     await store.deleteTeam(str(fd, "id"));
     return "Team gelöscht.";
-  });
-}
-
-export async function renameGroupsAction(_prev: ActionState, fd: FormData) {
-  return run(async () => {
-    await store.renameGroups({ A: str(fd, "nameA"), B: str(fd, "nameB") });
-    return "Gruppennamen gespeichert.";
-  });
-}
-
-export async function randomizeGroupsAction(_prev: ActionState) {
-  return run(async () => {
-    await store.randomizeGroups();
-    return "Teams zufällig verteilt.";
   });
 }
 
@@ -131,7 +108,7 @@ export async function cancelPlayoffsAction(_prev: ActionState) {
 export async function resetResultsAction(_prev: ActionState) {
   return run(async () => {
     await store.resetResults();
-    return "Spielplan und Ergebnisse gelöscht. Teams und Gruppen sind noch da.";
+    return "Spielplan und Ergebnisse gelöscht. Die Teams sind noch da.";
   });
 }
 

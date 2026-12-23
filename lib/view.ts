@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { connection } from "next/server";
 import { loadTournament } from "./store";
-import { buildTeamInfo, standingsByGroup } from "./tournament";
+import { buildTeamInfo, computeStandings } from "./tournament";
 
 /**
  * Lädt den aktuellen Stand für eine Seite. `connection()` sorgt dafür, dass das erst bei einer
@@ -15,8 +15,8 @@ export const loadView = cache(async () => {
   const tournament = await loadTournament();
   return {
     ...tournament,
-    standings: standingsByGroup(tournament.teams, tournament.games),
-    teamInfo: buildTeamInfo(tournament.teams, tournament.games, tournament.groupNames),
+    standings: computeStandings(tournament.teams, tournament.games),
+    teamInfo: buildTeamInfo(tournament.teams, tournament.games),
     now: Date.now(),
   };
 });

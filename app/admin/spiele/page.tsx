@@ -6,7 +6,7 @@ import { TeamLabel } from "@/components/admin-team";
 import { aBtn, aBtnPrimary, aCard } from "@/components/admin-ui";
 import { BlockSkeleton } from "@/components/states";
 import { asTable, tableStyle } from "@/components/ui";
-import { placeholderFor, sectionGames } from "@/lib/tournament";
+import { GROUP_STAGE_LABEL, placeholderFor, sectionGames } from "@/lib/tournament";
 import { loadView } from "@/lib/view";
 
 export const metadata: Metadata = { title: "Spiele verwalten", robots: { index: false } };
@@ -44,7 +44,7 @@ async function GamesAdmin() {
               <TeamLabel team={t1} fallback={placeholderFor(g, 1, v.games)} dim={lose(g.team1Id)} />
               <span className="my-0.5 block text-[12px] text-muted">gegen</span>
               <TeamLabel team={t2} fallback={placeholderFor(g, 2, v.games)} dim={lose(g.team2Id)} />
-              <span className="mt-0.5 block text-[12px] font-semibold text-muted">{g.title ?? v.groupNames[g.groupId ?? "A"]}</span>
+              <span className="mt-0.5 block text-[12px] font-semibold text-muted">{g.title ?? GROUP_STAGE_LABEL}</span>
             </span>
             <span className="flex w-[84px] shrink-0 flex-col items-stretch gap-1.5 text-center">
               {g.status === "done" && (

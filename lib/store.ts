@@ -4,18 +4,16 @@ import type { Collection } from "mongodb";
 import { getDb } from "./mongodb";
 import {
   CUPS,
-  GROUP_IDS,
+  QUALIFIERS,
   TABLE_COUNT,
   bracketUpdates,
   buildGroupGames,
   buildPlayoffGames,
+  computeStandings,
+  missingGroupGames,
   scoresFor,
-  splitIntoGroups,
-  standingsByGroup,
   type Game,
   type GameStatus,
-  type GroupId,
-  type GroupNames,
   type Phase,
   type Stage,
   type Team,
@@ -29,7 +27,6 @@ type TeamDoc = {
   name: string;
   player1: string;
   player2: string;
-  groupId: GroupId | null;
   createdAt: Date;
 };
 
@@ -37,7 +34,6 @@ type GameDoc = {
   _id: string;
   number: number;
   stage: Stage;
-  groupId: GroupId | null;
   place: number | null;
   tag: string;
   title: string | null;
@@ -57,17 +53,15 @@ type GameDoc = {
 type SettingsDoc = {
   _id: "tournament";
   phase: Phase;
-  groupNames: GroupNames;
+  /** Der Spielplan ist vollständig „jeder gegen jeden“. Fehlt bei Turnieren aus der Zeit mit zwei Gruppen. */
+  singleGroup?: boolean;
 };
 
 export type Tournament = {
   phase: Phase;
-  groupNames: GroupNames;
   teams: Team[];
   games: Game[];
 };
-
-const DEFAULT_GROUP_NAMES: GroupNames = { A: "Gruppe A", B: "Gruppe B" };
 
 // ---------------------------------------------------------------------------
 // Zugriff
@@ -84,7 +78,7 @@ async function collections() {
 async function ensureSettings(settings: Collection<SettingsDoc>): Promise<SettingsDoc> {
   const doc = await settings.findOneAndUpdate(
     { _id: "tournament" },
-    { $setOnInsert: { phase: "setup", groupNames: DEFAULT_GROUP_NAMES } },
+    { $setOnInsert: { phase: "setup" } },
     { upsert: true, returnDocument: "after" },
   );
   if (!doc) throw new Error("Einstellungen konnten nicht geladen werden");
@@ -96,14 +90,12 @@ const toTeam = (d: TeamDoc): Team => ({
   name: d.name,
   player1: d.player1,
   player2: d.player2,
-  groupId: d.groupId,
 });
 
 const toGame = (d: GameDoc): Game => ({
   id: d._id,
   number: d.number,
   stage: d.stage,
-  groupId: d.groupId,
   place: d.place,
   tag: d.tag,
   title: d.title,
@@ -122,6 +114,7 @@ const toGame = (d: GameDoc): Game => ({
 
 export async function loadTournament(): Promise<Tournament> {
   const { teams, games, settings } = await collections();
+  await completeGroupGames(teams, games, settings);
   const [s, teamDocs, gameDocs] = await Promise.all([
     ensureSettings(settings),
     teams.find().sort({ createdAt: 1 }).toArray(),
@@ -129,7 +122,6 @@ export async function loadTournament(): Promise<Tournament> {
   ]);
   return {
     phase: s.phase,
-    groupNames: { ...DEFAULT_GROUP_NAMES, ...s.groupNames },
     teams: teamDocs.map(toTeam),
     games: gameDocs.map(toGame),
   };
@@ -163,7 +155,7 @@ async function requirePhase(settings: Collection<SettingsDoc>, ...allowed: Phase
 }
 
 // ---------------------------------------------------------------------------
-// Teams und Gruppen
+// Teams
 
 export type TeamInput = { name: string; player1: string; player2: string };
 
@@ -175,7 +167,6 @@ export async function createTeam(input: TeamInput) {
     name: text(input.name, "Teamname"),
     player1: text(input.player1, "Spieler 1"),
     player2: text(input.player2, "Spieler 2"),
-    groupId: null,
     createdAt: new Date(),
   };
   try {
@@ -186,23 +177,13 @@ export async function createTeam(input: TeamInput) {
   }
 }
 
-export async function updateTeam(id: string, input: TeamInput, groupId: GroupId | null | undefined) {
-  const { teams, settings } = await collections();
-  const s = await ensureSettings(settings);
+export async function updateTeam(id: string, input: TeamInput) {
+  const { teams } = await collections();
   const set: Partial<TeamDoc> = {
     name: text(input.name, "Teamname"),
     player1: text(input.player1, "Spieler 1"),
     player2: text(input.player2, "Spieler 2"),
   };
-  if (groupId !== undefined) {
-    const current = await teams.findOne({ _id: id }, { projection: { groupId: 1 } });
-    if (current && current.groupId !== groupId) {
-      if (s.phase !== "setup") {
-        throw new UserError("Die Gruppe lässt sich nur ändern, solange das Turnier nicht gestartet ist.");
-      }
-      set.groupId = groupId;
-    }
-  }
   try {
     const res = await teams.updateOne({ _id: id }, { $set: set });
     if (res.matchedCount === 0) throw new UserError("Team nicht gefunden.");
@@ -218,31 +199,6 @@ export async function deleteTeam(id: string) {
   await teams.deleteOne({ _id: id });
 }
 
-export async function renameGroups(names: GroupNames) {
-  const { settings } = await collections();
-  await ensureSettings(settings);
-  await settings.updateOne(
-    { _id: "tournament" },
-    { $set: { groupNames: { A: text(names.A, "Name der ersten Gruppe", 24), B: text(names.B, "Name der zweiten Gruppe", 24) } } },
-  );
-}
-
-/** Verteilt alle Teams neu und zufällig auf die beiden Gruppen. */
-export async function randomizeGroups() {
-  const { teams, settings } = await collections();
-  await requirePhase(settings, "setup");
-  const all = await teams.find({}, { projection: { _id: 1 } }).toArray();
-  if (all.length < 4) throw new UserError("Für zwei Gruppen braucht es mindestens 4 Teams.");
-  const split = splitIntoGroups(all.map((t) => t._id));
-  await teams.bulkWrite(
-    GROUP_IDS.flatMap((groupId) =>
-      split[groupId].map((id) => ({
-        updateOne: { filter: { _id: id }, update: { $set: { groupId } } },
-      })),
-    ),
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Phasen
 
@@ -253,7 +209,6 @@ async function insertGames(games: Collection<GameDoc>, drafts: (Omit<Game, "numb
     _id: g.id ?? randomUUID(),
     number: ++number,
     stage: g.stage,
-    groupId: g.groupId,
     place: g.place,
     tag: g.tag,
     title: g.title,
@@ -272,21 +227,36 @@ async function insertGames(games: Collection<GameDoc>, drafts: (Omit<Game, "numb
   if (docs.length) await games.insertMany(docs);
 }
 
+/**
+ * Ein Turnier, das noch mit zwei Gruppen gestartet wurde, bekommt die fehlenden Spiele zwischen den
+ * Gruppen dazu. Gespielte Ergebnisse bleiben. Laufen zwei Anfragen gleichzeitig hinein, scheitert
+ * eine am eindeutigen Index, und die nächste Anfrage ergänzt, was dann noch fehlt.
+ */
+async function completeGroupGames(
+  teams: Collection<TeamDoc>,
+  games: Collection<GameDoc>,
+  settings: Collection<SettingsDoc>,
+) {
+  const s = await ensureSettings(settings);
+  if (s.phase !== "groups" || s.singleGroup) return;
+  const [teamDocs, gameDocs] = await Promise.all([teams.find().toArray(), games.find().toArray()]);
+  try {
+    await insertGames(games, missingGroupGames(teamDocs.map(toTeam), gameDocs.map(toGame)));
+  } catch (error) {
+    if (isDuplicateKey(error)) return;
+    throw error;
+  }
+  await settings.updateOne({ _id: "tournament", phase: "groups" }, { $set: { singleGroup: true } });
+}
+
 export async function startGroupPhase() {
   const { teams, games, settings } = await collections();
   await requirePhase(settings, "setup");
   const all = (await teams.find().toArray()).map(toTeam);
-  if (all.some((t) => !t.groupId)) {
-    throw new UserError("Es sind noch nicht alle Teams einer Gruppe zugeteilt.");
-  }
-  for (const g of GROUP_IDS) {
-    if (all.filter((t) => t.groupId === g).length < 2) {
-      throw new UserError("Jede Gruppe braucht mindestens 2 Teams.");
-    }
-  }
+  if (all.length < QUALIFIERS) throw new UserError(`Es braucht mindestens ${QUALIFIERS} Teams.`);
   const claimed = await settings.updateOne(
     { _id: "tournament", phase: "setup" },
-    { $set: { phase: "groups" } },
+    { $set: { phase: "groups", singleGroup: true } },
   );
   if (claimed.modifiedCount === 0) throw new UserError("Das Turnier wurde bereits gestartet.");
   try {
@@ -301,19 +271,20 @@ export async function startGroupPhase() {
 export async function startPlayoffs() {
   const { teams, games, settings } = await collections();
   await requirePhase(settings, "groups");
+  await completeGroupGames(teams, games, settings);
   const allGames = (await games.find().sort({ number: 1 }).toArray()).map(toGame);
   if (allGames.some((g) => g.status !== "done")) {
     throw new UserError("Die Finalrunde startet erst, wenn alle Gruppenspiele gespielt sind.");
   }
   const allTeams = (await teams.find().toArray()).map(toTeam);
-  const st = standingsByGroup(allTeams, allGames);
+  const standings = computeStandings(allTeams, allGames);
   const claimed = await settings.updateOne(
     { _id: "tournament", phase: "groups" },
     { $set: { phase: "playoffs" } },
   );
   if (claimed.modifiedCount === 0) throw new UserError("Die Finalrunde wurde bereits gestartet.");
   try {
-    await insertGames(games, buildPlayoffGames(st.A, st.B, randomUUID));
+    await insertGames(games, buildPlayoffGames(standings, randomUUID));
   } catch (error) {
     await settings.updateOne({ _id: "tournament" }, { $set: { phase: "groups" } });
     throw error;
@@ -339,7 +310,7 @@ export async function resetAll() {
   await Promise.all([games.deleteMany({}), teams.deleteMany({})]);
   await settings.updateOne(
     { _id: "tournament" },
-    { $set: { phase: "setup", groupNames: DEFAULT_GROUP_NAMES } },
+    { $set: { phase: "setup" } },
     { upsert: true },
   );
 }

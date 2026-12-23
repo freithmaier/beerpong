@@ -37,7 +37,7 @@ async function Rooms() {
     return {
       n,
       playing: Boolean(game),
-      title: game ? gameLabel(game, v.groupNames) : null,
+      title: game ? gameLabel(game) : null,
       seats: [seat(game?.team1Id ?? null), seat(game?.team2Id ?? null)],
     };
   });

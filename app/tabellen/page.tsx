@@ -4,17 +4,16 @@ import { PageHeader } from "@/components/page-header";
 import { Rise, Stagger } from "@/components/motion";
 import { BlockSkeleton, EmptyState } from "@/components/states";
 import { FinalRankingCard, GroupTable } from "@/components/standings";
-import { TeamName, TeamProvider } from "@/components/team-name";
-import { tile } from "@/components/ui";
-import { GROUP_IDS, finalRanking } from "@/lib/tournament";
+import { TeamProvider } from "@/components/team-name";
+import { finalRanking } from "@/lib/tournament";
 import { loadView } from "@/lib/view";
 
-export const metadata: Metadata = { title: "Tabellen" };
+export const metadata: Metadata = { title: "Tabelle" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader title="Tabellen" />
+      <PageHeader title="Tabelle" />
       <Suspense fallback={<BlockSkeleton />}>
         <Standings />
       </Suspense>
@@ -27,12 +26,11 @@ async function Standings() {
   if (v.teams.length === 0) {
     return (
       <EmptyState title="Noch keine Teams">
-        Sobald die Teams angelegt und den Gruppen zugeteilt sind, erscheinen hier die Tabellen.
+        Sobald die Teams angelegt sind, erscheint hier die Tabelle.
       </EmptyState>
     );
   }
   const ranking = finalRanking(v.games, v.standings);
-  const unassigned = v.teams.filter((t) => !t.groupId);
 
   return (
     <TeamProvider teams={v.teamInfo}>
@@ -42,25 +40,9 @@ async function Standings() {
             <FinalRankingCard ranking={ranking} />
           </Rise>
         )}
-        {GROUP_IDS.map((g) => (
-          <Rise key={g}>
-            <GroupTable name={v.groupNames[g]} rows={v.standings[g]} phase={v.phase} />
-          </Rise>
-        ))}
-        {unassigned.length > 0 && (
-          <Rise>
-            <section className={`${tile} p-3.5`} aria-label="Noch ohne Gruppe">
-              <h2 className="text-[19px] font-extrabold tracking-[-0.01em]">Noch ohne Gruppe</h2>
-              <ul className="mt-1 text-lg font-semibold leading-7">
-                {unassigned.map((t) => (
-                  <li key={t.id}>
-                    <TeamName id={t.id} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </Rise>
-        )}
+        <Rise>
+          <GroupTable name="Tabelle" rows={v.standings} phase={v.phase} />
+        </Rise>
       </Stagger>
     </TeamProvider>
   );

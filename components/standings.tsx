@@ -3,6 +3,7 @@
 import { Crown } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import {
+  QUALIFIERS,
   placeholderFor,
   type FinalRank,
   type Game,
@@ -32,12 +33,12 @@ export function GroupTable({
     <section className={`${tile} p-3`} aria-label={name}>
       <div className={heading}>
         <h2 className="text-[19px] font-extrabold tracking-[-0.01em]">{name}</h2>
-        {started && <span className="text-xs font-extrabold text-violet">Top 2 weiter</span>}
+        {started && <span className="text-xs font-extrabold text-violet">Top {QUALIFIERS} weiter</span>}
       </div>
       {rows.length === 0 ? (
-        <p className="px-2 pb-2 text-lg text-muted">Noch keine Teams in dieser Gruppe.</p>
+        <p className="px-2 pb-2 text-lg text-muted">Noch keine Teams.</p>
       ) : (
-        <div role="table" aria-label={`Tabelle ${name}`} className="tabular">
+        <div role="table" aria-label={name} className="tabular">
           <div role="row" className={`${cols} px-2 pb-1 text-[12px] font-bold text-muted`}>
             <span role="columnheader">Pl.</span>
             <span role="columnheader">Team</span>
@@ -45,9 +46,9 @@ export function GroupTable({
             <span role="columnheader" className="text-right">Becher</span>
             <span role="columnheader" className="text-right">Pkt</span>
           </div>
-          <LayoutGroup id={`group-${name}`}>
+          <LayoutGroup id={"standings"}>
             {rows.map((r, i) => {
-              const qualifies = started && i < 2;
+              const qualifies = started && i < QUALIFIERS;
               return (
                 <motion.div
                   key={r.team.id}
@@ -55,7 +56,7 @@ export function GroupTable({
                   transition={{ type: "spring", stiffness: 420, damping: 38 }}
                   role="row"
                   className={`${cols} h-[46px] rounded-xl px-2 ${qualifies ? "bg-lilac" : ""} ${
-                    i === 2 && started ? "mt-1.5 border-t-2 border-dashed border-violet/30" : ""
+                    i === QUALIFIERS && started ? "mt-1.5 border-t-2 border-dashed border-violet/30" : ""
                   }`}
                 >
                   <span role="cell" className={`text-[19px] font-extrabold ${qualifies ? "text-violet" : "text-muted"}`}>

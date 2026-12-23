@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: TOURNAMENT_NAME,
     short_name: "Beerpong",
-    description: "Tabellen, Tische und Spielplan des Beerpong Turniers.",
+    description: "Tabelle, Tische und Spielplan des Beerpong Turniers.",
     lang: "de",
     start_url: "/",
     scope: "/",
